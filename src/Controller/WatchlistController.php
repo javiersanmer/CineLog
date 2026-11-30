@@ -1,0 +1,61 @@
+<?php
+
+namespace PlantillaAW\Controller;
+
+use PlantillaAW\Model\Watchlist;
+use PlantillaAW\Model\User;
+use PlantillaAW\Seguridad\Seguridad;
+use PlantillaAW\View\View;
+
+class WatchlistController extends Controller {
+
+    public function __construct() {
+        parent::__construct(new Watchlist(), new View());
+    }
+
+    public function index() {
+        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'registrado', 'admin');
+
+        $userModel = new User();
+        $usuario = $userModel->getByLogin(Seguridad::getLogin());
+        $peliculas = $this->model->getByUserId((int)$usuario['id']);
+        $mensaje = $_GET['msg'] ?? '';
+
+        ob_start();
+        include dirname(__DIR__, 2) . '/templates/watchlist/index.php';
+        $contenidoVista = ob_get_clean();
+
+        View::render($contenidoVista, [
+            'titulo' => 'Mi Watchlist - CineLog'
+        ]);
+    }
+
+    public function toggle($datos = null) {
+        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'registrado', 'admin');
+
+        $datos = $datos ?? $_POST;
+        $movieId = (int)($datos['movie_id'] ?? $_GET['movie_id'] ?? 0);
+        if ($movieId <= 0) {
+            $this->redirect(RUTA_APP . '/index.php');
+        }
+
+        $userModel = new User();
+        $usuario = $userModel->getByLogin(Seguridad::getLogin());
+        $userId = (int)$usuario['id'];
+
+        if ($this->model->isInWatchlist($userId, $movieId)) {
+            $this->model->removeByUserAndMovie($userId, $movieId);
+            $msg = 'Película eliminada de tu Watchlist.';
+        } else {
+            $this->model->insert([
+                'user_id' => $userId,
+                'movie_id' => $movieId
+            ]);
+            $msg = 'Película añadida a tu Watchlist.';
+        }
+
+        $volver = $_SERVER['HTTP_REFERER'] ?? (RUTA_APP . '/index.php?controller=WatchlistController&action=index');
+        $separador = (strpos($volver, '?') !== false) ? '&' : '?';
+        $this->redirect($volver . $separador . 'msg=' . urlencode($msg));
+    }
+}
