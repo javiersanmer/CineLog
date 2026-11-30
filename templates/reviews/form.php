@@ -1,13 +1,19 @@
-<form action="<?= RUTA_APP ?>/index.php?controller=ReviewController&action=store"
+<?php
+$base = defined('RUTA_APP') ? RUTA_APP : '';
+$idPelicula = (int)$pelicula['id'];
+$fechaHoy = date('Y-m-d');
+?>
+
+<form action="<?php echo $base; ?>/index.php?ruta=resena/crear"
       method="post"
       class="card-form"
-      onsubmit="return validateForm(this, { rating: '/^(1|1\\.5|2|2\\.5|3|3\\.5|4|4\\.5|5)$/' });">
-    <input type="hidden" name="movie_id" value="<?= (int)$pelicula['id'] ?>">
+      onsubmit="return validateForm(this, { puntuacion: '/^(1|1\\.5|2|2\\.5|3|3\\.5|4|4\\.5|5)$/' });">
+    <input type="hidden" name="pelicula_id" value="<?php echo $idPelicula; ?>">
 
     <div class="form-row">
         <div>
-            <label for="rating">Puntuación (1 a 5 estrellas) *</label>
-            <select name="rating" id="rating" required>
+            <label for="puntuacion">Puntuación (1 a 5 estrellas) *</label>
+            <select name="puntuacion" id="puntuacion" required>
                 <option value="5">★★★★★ (5.0 - Obra maestra)</option>
                 <option value="4.5">★★★★½ (4.5 - Excelente)</option>
                 <option value="4">★★★★ (4.0 - Muy buena)</option>
@@ -21,16 +27,16 @@
         </div>
 
         <div>
-            <label for="watched_date">Fecha de visionado *</label>
-            <input type="date" name="watched_date" id="watched_date" value="<?= date('Y-m-d') ?>" required>
+            <label for="fecha_vista">Fecha de visionado *</label>
+            <input type="date" name="fecha_vista" id="fecha_vista" value="<?php echo $fechaHoy; ?>" required>
         </div>
     </div>
 
-    <label for="review_text">Crítica / Reseña (opcional)</label>
-    <textarea name="review_text" id="review_text" rows="4" placeholder="Comparte tu opinión sobre la película..."></textarea>
+    <label for="comentario">Crítica / Reseña (opcional)</label>
+    <textarea name="comentario" id="comentario" rows="4" placeholder="Comparte tu opinión sobre la película..."></textarea>
 
     <label class="checkbox-label">
-        <input type="checkbox" name="has_spoilers" value="1"> Esta reseña contiene spoilers
+        <input type="checkbox" name="spoiler" value="1"> Esta reseña contiene spoilers
     </label>
 
     <button type="submit">Publicar en mi diario</button>

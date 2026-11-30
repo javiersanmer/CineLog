@@ -1,8 +1,8 @@
 <?php
 $base = defined('RUTA_APP') ? RUTA_APP : '';
 $filtroBusqueda = htmlspecialchars($filtros['q'] ?? '');
-$filtroGenero = $filtros['genre'] ?? '';
-$filtroAnio = htmlspecialchars($filtros['year'] ?? '');
+$filtroGenero = $filtros['genero'] ?? '';
+$filtroAnio = htmlspecialchars($filtros['anio'] ?? '');
 $generos = ['Acción', 'Ciencia Ficción', 'Comedia', 'Drama', 'Suspense', 'Terror', 'Animación'];
 $mensajeAlerta = !empty($mensaje) ? htmlspecialchars($mensaje) : '';
 ?>
@@ -10,12 +10,11 @@ $mensajeAlerta = !empty($mensaje) ? htmlspecialchars($mensaje) : '';
 <section class="hero-search">
     <h2>Explora el catálogo y descubre qué está viendo la comunidad</h2>
     <form action="<?php echo $base; ?>/index.php" method="get" class="filter-bar">
-        <input type="hidden" name="controller" value="MovieController">
-        <input type="hidden" name="action" value="index">
+        <input type="hidden" name="ruta" value="catalogo">
 
         <input type="text" name="q" placeholder="Buscar por título o director..." value="<?php echo $filtroBusqueda; ?>">
 
-        <select name="genre">
+        <select name="genero">
             <option value="">Todos los géneros</option>
             <?php foreach ($generos as $g) {
                 $seleccionado = ($filtroGenero === $g) ? 'selected' : '';
@@ -27,7 +26,7 @@ $mensajeAlerta = !empty($mensaje) ? htmlspecialchars($mensaje) : '';
             <?php } ?>
         </select>
 
-        <input type="number" name="year" placeholder="Año (ej. 2024)" min="1900" max="2030" value="<?php echo $filtroAnio; ?>">
+        <input type="number" name="anio" placeholder="Año (ej. 2024)" min="1900" max="2030" value="<?php echo $filtroAnio; ?>">
 
         <button type="submit">Filtrar</button>
     </form>
@@ -57,21 +56,21 @@ $mensajeAlerta = !empty($mensaje) ? htmlspecialchars($mensaje) : '';
             $loginAutor = htmlspecialchars($rev['login']);
             $loginUrl = urlencode($rev['login']);
             $avatarAutor = htmlspecialchars(!empty($rev['avatar']) ? $rev['avatar'] : 'genericUser.png');
-            $idPelicula = (int)$rev['movie_id'];
-            $tituloPelicula = htmlspecialchars($rev['movie_title']);
-            $estrellas = str_repeat('★', (int)round($rev['rating']));
-            $notaNumerica = number_format((float)$rev['rating'], 1);
-            $textoResena = $rev['review_text'] ?? '';
-            $tieneSpoilers = !empty($rev['has_spoilers']);
+            $idPelicula = (int)$rev['pelicula_id'];
+            $tituloPelicula = htmlspecialchars($rev['pelicula_titulo']);
+            $estrellas = str_repeat('★', (int)round($rev['puntuacion']));
+            $notaNumerica = number_format((float)$rev['puntuacion'], 1);
+            $textoResena = $rev['comentario'] ?? '';
+            $tieneSpoilers = !empty($rev['spoiler']);
         ?>
             <article class="review-card">
                 <div class="review-header">
-                    <a href="<?php echo $base; ?>/index.php?controller=UserController&action=publicProfile&login=<?php echo $loginUrl; ?>" class="author-link">
+                    <a href="<?php echo $base; ?>/index.php?ruta=usuario/<?php echo $loginUrl; ?>" class="author-link">
                         <img src="<?php echo $base; ?>/media/img/<?php echo $avatarAutor; ?>" alt="Avatar">
                         <strong>@<?php echo $loginAutor; ?></strong>
                     </a>
                     <span>
-                        vio <a href="<?php echo $base; ?>/index.php?controller=MovieController&action=show&id=<?php echo $idPelicula; ?>"><strong><?php echo $tituloPelicula; ?></strong></a>
+                        vio <a href="<?php echo $base; ?>/index.php?ruta=pelicula/<?php echo $idPelicula; ?>"><strong><?php echo $tituloPelicula; ?></strong></a>
                     </span>
                     <span class="rating-stars"><?php echo $estrellas; ?> (<?php echo $notaNumerica; ?>/5)</span>
                 </div>

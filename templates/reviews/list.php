@@ -16,17 +16,17 @@ $esAdmin = (Seguridad::getRol() === 'admin');
             $loginAutor = htmlspecialchars($rev['login']);
             $loginUrl = urlencode($rev['login']);
             $avatarAutor = htmlspecialchars(!empty($rev['avatar']) ? $rev['avatar'] : 'genericUser.png');
-            $notaNumerica = number_format((float)$rev['rating'], 1);
-            $fechaVista = date('d/m/Y', strtotime($rev['watched_date']));
-            $textoResena = $rev['review_text'] ?? '';
-            $tieneSpoilers = !empty($rev['has_spoilers']);
+            $notaNumerica = number_format((float)$rev['puntuacion'], 1);
+            $fechaVista = date('d/m/Y', strtotime($rev['fecha_vista']));
+            $textoResena = $rev['comentario'] ?? '';
+            $tieneSpoilers = !empty($rev['spoiler']);
 
             $esAutor = $estaAutenticado && ($loginActual === $rev['login']);
             $puedeEliminar = ($esAutor || $esAdmin);
         ?>
             <article class="review-card">
                 <div class="review-header">
-                    <a href="<?php echo $base; ?>/index.php?controller=UserController&action=publicProfile&login=<?php echo $loginUrl; ?>" class="author-link">
+                    <a href="<?php echo $base; ?>/index.php?ruta=usuario/<?php echo $loginUrl; ?>" class="author-link">
                         <img src="<?php echo $base; ?>/media/img/<?php echo $avatarAutor; ?>" alt="Avatar">
                         <strong>@<?php echo $loginAutor; ?></strong>
                     </a>
@@ -48,15 +48,16 @@ $esAdmin = (Seguridad::getRol() === 'admin');
                 <?php if ($puedeEliminar) { ?>
                     <div class="review-actions">
                         <?php if ($esAutor) { ?>
-                            <a class="btn-small" href="<?php echo $base; ?>/index.php?controller=ReviewController&action=edit&id=<?php echo $idResena; ?>">
+                            <a class="btn-small" href="<?php echo $base; ?>/index.php?ruta=resena/editar/<?php echo $idResena; ?>">
                                 Editar
                             </a>
                         <?php } ?>
-                        <a class="btn-danger"
-                           href="<?php echo $base; ?>/index.php?controller=ReviewController&action=destroy&id=<?php echo $idResena; ?>"
-                           onclick="return confirm('¿Eliminar esta reseña?');">
-                            Eliminar
-                        </a>
+                        <form action="<?php echo $base; ?>/index.php?ruta=resena/eliminar/<?php echo $idResena; ?>"
+                              method="post"
+                              class="inline-form"
+                              onsubmit="return confirm('¿Eliminar esta reseña?');">
+                            <button type="submit" class="btn-danger">Eliminar</button>
+                        </form>
                     </div>
                 <?php } ?>
             </article>

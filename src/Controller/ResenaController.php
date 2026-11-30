@@ -8,7 +8,7 @@ use PlantillaAW\Model\Pelicula;
 use PlantillaAW\Seguridad\Seguridad;
 use PlantillaAW\View\View;
 
-class ReviewController extends Controller {
+class ResenaController extends Controller {
 
     public function __construct() {
         parent::__construct(new Resena(), new View());
@@ -43,7 +43,8 @@ class ReviewController extends Controller {
      * CU-05: Registrar película vista (Log) y escribir reseña.
      */
     public function store($datos = null) {
-        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'user', 'registrado', 'admin');
+        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
         $datos = $datos ?? $_POST;
         $peliculaId = (int)($datos['movie_id'] ?? $datos['pelicula_id'] ?? 0);
@@ -55,7 +56,7 @@ class ReviewController extends Controller {
         $comentario = trim((string)($datos['review_text'] ?? $datos['comentario'] ?? ''));
         $spoiler = (!empty($datos['has_spoilers']) || !empty($datos['spoiler'])) ? 1 : 0;
 
-        $urlFicha = RUTA_APP . '/index.php?controller=MovieController&action=show&id=' . $peliculaId;
+        $urlFicha = RUTA_APP . '/index.php?ruta=pelicula/' . $peliculaId;
 
         if ($peliculaId <= 0) {
             $this->redirect(RUTA_APP . '/index.php');
@@ -63,7 +64,7 @@ class ReviewController extends Controller {
 
         $userId = $this->getUsuarioActualId();
         if ($userId <= 0) {
-            $this->redirect(RUTA_APP . '/index.php?controller=AuthController&action=loginForm');
+            $this->redirect($urlLogin);
         }
 
         $payload = [
@@ -98,7 +99,8 @@ class ReviewController extends Controller {
      * CU-06: Mostrar formulario de edición de reseña propia.
      */
     public function edit($id = null) {
-        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'user', 'registrado', 'admin');
+        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
         $idResena = (int)($id ?? $_GET['id'] ?? 0);
         $resena = $this->model->getById($idResena);
@@ -108,7 +110,7 @@ class ReviewController extends Controller {
 
         $userId = $this->getUsuarioActualId();
         if ((int)$resena['user_id'] !== $userId) {
-            $this->redirect(RUTA_APP . '/index.php?controller=MovieController&action=show&id=' . (int)$resena['pelicula_id']);
+            $this->redirect(RUTA_APP . '/index.php?ruta=pelicula/' . (int)$resena['pelicula_id']);
         }
 
         $peliculaModel = new Pelicula();
@@ -128,7 +130,8 @@ class ReviewController extends Controller {
      * CU-06: Guardar cambios de una reseña propia.
      */
     public function update($id = null, $datos = null) {
-        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'user', 'registrado', 'admin');
+        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
         $idResena = (int)($id ?? $_GET['id'] ?? 0);
         $datos = $datos ?? $_POST;
@@ -139,7 +142,7 @@ class ReviewController extends Controller {
         }
 
         $userId = $this->getUsuarioActualId();
-        $urlFicha = RUTA_APP . '/index.php?controller=MovieController&action=show&id=' . (int)$resena['pelicula_id'];
+        $urlFicha = RUTA_APP . '/index.php?ruta=pelicula/' . (int)$resena['pelicula_id'];
 
         if ((int)$resena['user_id'] !== $userId) {
             $this->redirect($urlFicha);
@@ -162,7 +165,7 @@ class ReviewController extends Controller {
 
         $errores = $this->model->validar($payload);
         if (!empty($errores)) {
-            $this->redirect(RUTA_APP . '/index.php?controller=ReviewController&action=edit&id=' . $idResena);
+            $this->redirect(RUTA_APP . '/index.php?ruta=resena/editar/' . $idResena);
         }
 
         $datosLimpios = $this->model->sanearDatos($payload);
@@ -175,7 +178,8 @@ class ReviewController extends Controller {
      * CU-06 / CU-10: Eliminar reseña propia (autor) o por moderación (admin).
      */
     public function destroy($id = null) {
-        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'user', 'registrado', 'admin');
+        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
         $idResena = (int)($id ?? $_GET['id'] ?? 0);
         $resena = $this->model->getById($idResena);
@@ -188,7 +192,7 @@ class ReviewController extends Controller {
         $esAdmin = (Seguridad::getRol() === 'admin');
 
         $peliculaId = (int)$resena['pelicula_id'];
-        $urlFicha = RUTA_APP . '/index.php?controller=MovieController&action=show&id=' . $peliculaId;
+        $urlFicha = RUTA_APP . '/index.php?ruta=pelicula/' . $peliculaId;
 
         if (!$esAutor && !$esAdmin) {
             $this->redirect($urlFicha);
