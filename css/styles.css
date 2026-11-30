@@ -1,166 +1,50 @@
 /* Estilos generales */
+* {
+    box-sizing: border-box;
+}
+
 body {
     font-family: Arial, sans-serif;
     margin: 0;
     padding: 0;
-    background-color: #f2f2f2;
-    color:#008CBA;
+    background-color: #f7f4f4;
+    color: #2b2b2b;
+    line-height: 1.4;
 }
 
 h1, h2, h3, h4, h5, h6 {
-    margin: 0;
-    padding: 10px;
+    margin: 0 0 10px 0;
+    color: #7f1d1d;
 }
 
 p {
-    margin: 0;
-    padding: 10px;
+    margin: 0 0 10px 0;
 }
 
-/* Estilos para dispositivos móviles */
-@media (max-width: 600px) {
-    body {
-        padding: 10px;
-    }
-
-    h1 {
-        font-size: 24px;
-    }
-
-    h2 {
-        font-size: 20px;
-    }
-
-    h3 {
-        font-size: 18px;
-    }
-
-    p {
-        font-size: 16px;
-    }
-}
-
-/* Estilos para tablets */
-@media (min-width: 601px) and (max-width: 1024px) {
-    body {
-        padding: 20px;
-    }
-
-    h1 {
-        font-size: 28px;
-    }
-
-    h2 {
-        font-size: 24px;
-    }
-
-    h3 {
-        font-size: 20px;
-    }
-
-    p {
-        font-size: 18px;
-    }
-}
-
-/* Estilos para desktops */
-@media (min-width: 1025px) {
-    body {
-        padding: 30px;
-    }
-
-    h1 {
-        font-size: 32px;
-    }
-
-    h2 {
-        font-size: 28px;
-    }
-
-    h3 {
-        font-size: 24px;
-    }
-
-    p {
-        font-size: 20px;
-    }
-}
-/* Estilos para formularios */
-form {
-    margin: 5% 0;
-    padding: 2%;
-    background-color: #f2f2f2;
-}
-input, textarea, select, button {
-    margin: 10px 0;
-    padding: 10px;
-    font-size: 16px;
-    width: 100%;
-    box-sizing: border-box;
-}
-label {
-    font-weight: bold;
-    color:#008CBA;
-}
-
-button {
-    background-color: #4CAF50;
-    color: white;
-    border: none;
-    cursor: pointer;
-}
-
-button:hover {
-    background-color: #45a049;
-}
-
-/* Estilos para enlaces */
 a {
-    color: #008CBA;
+    color: #b91c1c;
     text-decoration: none;
 }
 
 a:hover {
     text-decoration: underline;
 }
-/* Estilos para tablas */
-table {
-    width: 100%;
-    border-collapse: collapse;
+
+/* Cabecera y Navegación */
+header, .main-header {
+    background-color: #7f1d1d;
+    color: #ffffff;
+    padding: 12px 20px;
 }
-tr:nth-child(even) {
-    background-color: #f2f2f2;
+
+.header-brand h1 {
+    margin: 0 0 8px 0;
+    color: #ffffff;
 }
-th, td {
-    border: 1px solid #ddd;
-    padding: 8px;
-    text-align: left;
-}
-th {
-    background-color: #4CAF50;
-    color: white;
-}
-/* Estilos para mensajes de error */
-.error {
-    background-color: #f44336;
-    color: white;
-    padding: 10px;
-    margin: 10px 0;
-}
-/* Estilos para mensajes de éxito */
-.success {
-    background-color: #4CAF50;
-    color: white;
-    padding: 10px;
-    margin: 10px 0;
-}
-/* Estilos parecidos a botones para las acciones asociadas con enlaces dentro de la última celda de una fila en una tabla */
-td:last-child a {
-    background-color: #008CBA;
-    color: white;
-    padding: 2px 5px;
+
+.header-brand h1 a {
+    color: #ffffff;
     text-decoration: none;
-    display: inline;
 }
 
 nav ul {
@@ -168,69 +52,438 @@ nav ul {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #333;
-}
-nav ul li {
-    float: left;
-    border-radius: 10%;
-    margin: 0.5%;
-    background-color: darkgrey;
-}   
-.user{
-    float: right;
-    border-radius: 10%;
-    margin: 0.5%;
-    background-color: darkgrey;
-}
-.user img{
-    width: 5%;
-    height: 5%;
-}
-nav ul li a {
-    display:inline;
-    color: white;
-    text-align: center;
-    padding: 14px 16px;
-    text-decoration: none;
-}
-nav ul li a:hover {
-    background-color: #111;
-    text-decoration: none;
-}
-/* Estilos para el pie de página */
-footer {
-    background-color: #333;
-    color: white;
-    text-align: center;
-    padding: 10px;
-    position: fixed;
-    bottom: 0;
-    width: 100%;
-}
-/* Estilos para la cabecera */
-header {
-    background-color: #333;
-    color: white;
-    text-align: center;
-    padding: 10px;
-}
-/* Estilos para la sección principal */
-main {
-    margin-top: 50px;
+    background-color: #5c1414;
 }
 
-section {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    grid-gap: 20px;
+nav ul li {
+    float: left;
+    margin: 4px;
+    background-color: #991b1b;
+    border-radius: 4px;
 }
-section p {
-    margin: 0;
-    padding: 10px;
-    background-color: whitesmoke
+
+nav ul li.nav-right,
+nav ul li.user {
+    float: right;
 }
-section a{
+
+nav ul li a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #ffffff;
+    padding: 8px 12px;
     text-decoration: none;
-    color: #008CBA;
-    background-color: white;
+    font-size: 14px;
+}
+
+nav ul li a:hover {
+    background-color: #450a0a;
+    text-decoration: none;
+}
+
+.user img {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* Contenedor principal */
+main, main.container {
+    max-width: 1100px;
+    margin: 20px auto 70px auto;
+    padding: 0 16px;
+}
+
+/* Buscador y filtros */
+.hero-search {
+    background-color: #ffffff;
+    border: 1px solid #e5d5d5;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.filter-bar {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 8px;
+    background: transparent;
+    padding: 0;
+    margin: 10px 0 0 0;
+}
+
+/* Catálogo y tarjetas de películas */
+.movies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 16px;
+}
+
+.movie-card {
+    background-color: #ffffff;
+    border: 1px solid #e5d5d5;
+    display: flex;
+    flex-direction: column;
+}
+
+.poster-wrapper {
+    position: relative;
+    display: block;
+    background-color: #eee;
+}
+
+.poster-wrapper img {
+    width: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.movie-rating-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background-color: #7f1d1d;
+    color: #ffffff;
+    padding: 3px 6px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.movie-card-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    justify-content: space-between;
+}
+
+.movie-card-body h3 {
+    font-size: 16px;
+    margin-bottom: 4px;
+}
+
+.movie-meta, .movie-director {
+    font-size: 13px;
+    color: #555555;
+    margin: 2px 0;
+}
+
+.movie-card-actions {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+/* Ficha individual de película */
+.movie-detail-card {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 20px;
+    background-color: #ffffff;
+    border: 1px solid #e5d5d5;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.movie-detail-poster img {
+    width: 100%;
+    display: block;
+}
+
+.detail-badges {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.badge {
+    background-color: #fee2e2;
+    color: #7f1d1d;
+    padding: 3px 8px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.score-banner {
+    display: inline-block;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    padding: 6px 10px;
+    margin: 8px 0;
+}
+
+.big-score {
+    color: #991b1b;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+/* Reseñas y perfil */
+.reviews-list, .reviews-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.review-card {
+    background-color: #ffffff;
+    border: 1px solid #e5d5d5;
+    border-left: 4px solid #b91c1c;
+    padding: 12px;
+}
+
+.review-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.author-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #2b2b2b;
+}
+
+.author-link img {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.rating-stars {
+    color: #b91c1c;
+    font-weight: bold;
+}
+
+.profile-preview {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background-color: #ffffff;
+    border: 1px solid #e5d5d5;
+    padding: 12px;
+    margin-bottom: 15px;
+}
+
+.profile-preview img {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* Formularios y Botones */
+form {
+    margin: 12px 0;
+    padding: 16px;
+    background-color: #ffffff;
+    border: 1px solid #e5d5d5;
+}
+
+form.inline-form {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: inline-block;
+}
+
+.form-box {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+input, textarea, select, button {
+    margin: 6px 0 12px 0;
+    padding: 8px 10px;
+    font-size: 15px;
+    width: 100%;
+    border: 1px solid #cccccc;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    color: #7f1d1d;
+    margin-top: 6px;
+}
+
+button, .btn-action {
+    background-color: #b91c1c;
+    color: #ffffff;
+    border: none;
+    cursor: pointer;
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: bold;
+    display: inline-block;
+    text-align: center;
+}
+
+button:hover, .btn-action:hover {
+    background-color: #991b1b;
+    text-decoration: none;
+}
+
+.btn-small {
+    background-color: #e5e5e5;
+    color: #2b2b2b;
+    padding: 6px 10px;
+    font-size: 13px;
+    display: inline-block;
+}
+
+.btn-small:hover {
+    background-color: #d4d4d4;
+    text-decoration: none;
+}
+
+.btn-watchlist {
+    background-color: #fee2e2;
+    color: #7f1d1d;
+    border: 1px solid #fca5a5;
+    padding: 6px 10px;
+    font-size: 13px;
+    margin: 0;
+}
+
+.btn-watchlist.in-list {
+    background-color: #991b1b;
+    color: #ffffff;
+    border-color: #991b1b;
+}
+
+.btn-danger {
+    background-color: #dc2626;
+    color: #ffffff;
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+.btn-danger:hover {
+    background-color: #991b1b;
+}
+
+form.inline-form button,
+.detail-actions .btn-action,
+.detail-actions .btn-small,
+.detail-actions .btn-danger,
+.movie-card-actions button,
+.review-actions button {
+    width: auto;
+    margin: 0;
+}
+
+.detail-actions,
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 10px;
+}
+
+/* Tablas */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: #ffffff;
+}
+
+tr:nth-child(even) {
+    background-color: #fdf6f6;
+}
+
+th, td {
+    border: 1px solid #e5d5d5;
+    padding: 8px;
+    text-align: left;
+}
+
+th {
+    background-color: #991b1b;
+    color: #ffffff;
+}
+
+/* Mensajes */
+.error {
+    background-color: #dc2626;
+    color: #ffffff;
+    padding: 10px;
+    margin: 10px 0;
+}
+
+.success {
+    background-color: #15803d;
+    color: #ffffff;
+    padding: 10px;
+    margin: 10px 0;
+}
+
+/* Pie de página */
+footer, .main-footer {
+    background-color: #7f1d1d;
+    color: #ffffff;
+    text-align: center;
+    padding: 10px;
+    margin-top: 30px;
+}
+
+/* =========================================================
+   Media Queries (Móvil, Tablet y Escritorio)
+   ========================================================= */
+@media (max-width: 600px) {
+    h1 { font-size: 22px; }
+    h2 { font-size: 18px; }
+    h3 { font-size: 16px; }
+    p  { font-size: 14px; }
+
+    nav ul li,
+    nav ul li.nav-right,
+    nav ul li.user {
+        float: none;
+        display: block;
+    }
+
+    nav ul li a {
+        display: flex;
+        width: 100%;
+    }
+
+    .filter-bar,
+    .movie-detail-card,
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (min-width: 601px) and (max-width: 1024px) {
+    h1 { font-size: 26px; }
+    h2 { font-size: 22px; }
+    h3 { font-size: 18px; }
+    p  { font-size: 15px; }
+
+    .filter-bar {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (min-width: 1025px) {
+    h1 { font-size: 28px; }
+    h2 { font-size: 22px; }
+    h3 { font-size: 18px; }
+    p  { font-size: 15px; }
 }

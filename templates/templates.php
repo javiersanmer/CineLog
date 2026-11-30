@@ -1,20 +1,36 @@
 <?php
-//Aquí pondremos las distintas partes de contenido html que podremos reusar
-//como $titulo,$cabecera,$menu dependiendo del tipo de usuario
+use PlantillaAW\Seguridad\Seguridad;
 
-//Título del la aplicacion web para la el head
-$titulo="";
-$rutaScript=RUTA_APP."/js/script.js";
+$base = defined('RUTA_APP') ? RUTA_APP : '';
 
-//Encabezado de la sección header
-$cabecera="";
-//lo que pondremos dentro del la barra de navegacion nav
-$menu="
-<li><a href='".RUTA_APP."/'>Inicio</a></li>
+$titulo = "CineLog - Catálogo y Reseñas de Cine";
+$rutaScript = $base . "/js/script.js";
+$cabecera = "CineLog";
 
-";
-//lo que pondremos dentro de la sección que representará al usuario o su gestión.
+$menu = "<li><a href='{$base}/index.php'>Catálogo</a></li>";
 
+if (!Seguridad::estaAutenticado()) {
+    $menu .= "<li class='nav-right'><a href='{$base}/index.php?controller=AuthController&action=loginForm'>Iniciar Sesión</a></li>";
+    $menu .= "<li class='nav-right'><a href='{$base}/index.php?controller=AuthController&action=registerForm'>Crear Cuenta</a></li>";
+} else {
+    $loginUsuario = htmlspecialchars(Seguridad::getLogin());
+    $rolUsuario = htmlspecialchars(Seguridad::getRol());
+    $avatar = htmlspecialchars(!empty($_SESSION['foto_perfil']) ? $_SESSION['foto_perfil'] : 'genericUser.png');
 
-$pie="";
-?>
+    $menu .= "<li><a href='{$base}/index.php?controller=WatchlistController&action=index'>Mi Watchlist</a></li>";
+
+    if (Seguridad::getRol() === 'admin') {
+        $menu .= "<li><a href='{$base}/index.php?controller=PeliculaController&action=adminIndex'>Películas</a></li>";
+        $menu .= "<li><a href='{$base}/index.php?controller=ResenaController&action=adminIndex'>Reseñas</a></li>";
+        $menu .= "<li><a href='{$base}/index.php?controller=UserController&action=index'>Usuarios</a></li>";
+    }
+
+    $menu .= "<li class='user'>
+                <a href='{$base}/index.php?controller=UserController&action=profile'>
+                    <img src='{$base}/media/img/{$avatar}' alt='Avatar'> {$loginUsuario} ({$rolUsuario})
+                </a>
+              </li>";
+    $menu .= "<li class='user'><a href='{$base}/index.php?controller=AuthController&action=logout'>Salir</a></li>";
+}
+
+$pie = "CineLog - DWES";
