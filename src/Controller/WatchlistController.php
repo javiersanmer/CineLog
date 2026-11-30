@@ -13,11 +13,18 @@ class WatchlistController extends Controller {
         parent::__construct(new Watchlist(), new View());
     }
 
+    /**
+     * CU-07: Muestra el listado de películas pendientes (Watchlist) del usuario autenticado.
+     */
     public function index() {
-        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'registrado', 'admin');
+        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'user', 'registrado', 'admin');
 
         $userModel = new User();
         $usuario = $userModel->getByLogin(Seguridad::getLogin());
+        if (!$usuario) {
+            $this->redirect(RUTA_APP . '/index.php?controller=AuthController&action=loginForm');
+        }
+
         $peliculas = $this->model->getByUserId((int)$usuario['id']);
         $mensaje = $_GET['msg'] ?? '';
 
@@ -30,27 +37,31 @@ class WatchlistController extends Controller {
         ]);
     }
 
+    /**
+     * CU-07: Añade o elimina una película de la Watchlist del usuario con un solo clic.
+     */
     public function toggle($datos = null) {
-        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'registrado', 'admin');
+        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'user', 'registrado', 'admin');
 
         $datos = $datos ?? $_POST;
-        $movieId = (int)($datos['movie_id'] ?? $_GET['movie_id'] ?? 0);
-        if ($movieId <= 0) {
+        $peliculaId = (int)($datos['pelicula_id'] ?? $datos['movie_id'] ?? $_GET['pelicula_id'] ?? $_GET['movie_id'] ?? 0);
+        if ($peliculaId <= 0) {
             $this->redirect(RUTA_APP . '/index.php');
         }
 
         $userModel = new User();
         $usuario = $userModel->getByLogin(Seguridad::getLogin());
+        if (!$usuario) {
+            $this->redirect(RUTA_APP . '/index.php?controller=AuthController&action=loginForm');
+        }
+
         $userId = (int)$usuario['id'];
 
-        if ($this->model->isInWatchlist($userId, $movieId)) {
-            $this->model->removeByUserAndMovie($userId, $movieId);
+        if ($this->model->estaEnWatchlist($userId, $peliculaId)) {
+            $this->model->eliminar($userId, $peliculaId);
             $msg = 'Película eliminada de tu Watchlist.';
         } else {
-            $this->model->insert([
-                'user_id' => $userId,
-                'movie_id' => $movieId
-            ]);
+            $this->model->agregar($userId, $peliculaId);
             $msg = 'Película añadida a tu Watchlist.';
         }
 
