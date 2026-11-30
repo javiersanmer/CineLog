@@ -1,12 +1,11 @@
 <?php
 $base = defined('RUTA_APP') ? RUTA_APP : '';
-$idResena = (int)$resena['id'];
-$idPelicula = (int)$resena['pelicula_id'];
+$idResena = intval($resena['id']);
+$idPelicula = intval($resena['pelicula_id']);
 $tituloPelicula = htmlspecialchars($pelicula['titulo'] ?? 'Película');
 $errorAlerta = !empty($error) ? htmlspecialchars($error) : '';
-$fechaVista = htmlspecialchars($resena['fecha_vista']);
+$fechaVista = htmlspecialchars(!empty($resena['fecha_vista']) ? $resena['fecha_vista'] : date('Y-m-d'));
 $textoResena = htmlspecialchars($resena['comentario'] ?? '');
-$tieneSpoilers = !empty($resena['spoiler']) ? 'checked' : '';
 ?>
 
 <div class="form-box">
@@ -16,11 +15,13 @@ $tieneSpoilers = !empty($resena['spoiler']) ? 'checked' : '';
         <div class="error"><?php echo $errorAlerta; ?></div>
     <?php } ?>
 
-    <form action="<?php echo $base; ?>/index.php?ruta=resena/editar/<?php echo $idResena; ?>" method="post" class="card-form">
+    <form action="<?php echo $base; ?>/index.php?controller=ResenaController&action=update&id=<?php echo $idResena; ?>" method="post" class="card-form">
+        <?php echo \PlantillaAW\Seguridad\Seguridad::csrfField(); ?>
+
         <label for="puntuacion">Puntuación (1 a 5 estrellas) *</label>
         <select name="puntuacion" id="puntuacion" required>
             <?php foreach ([5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1] as $val) {
-                $selected = ((float)$resena['puntuacion'] === (float)$val) ? 'selected' : '';
+                $selected = (floatval($resena['puntuacion']) === floatval($val)) ? 'selected' : '';
             ?>
                 <option value="<?php echo $val; ?>" <?php echo $selected; ?>>
                     ★ <?php echo number_format($val, 1); ?>
@@ -34,13 +35,8 @@ $tieneSpoilers = !empty($resena['spoiler']) ? 'checked' : '';
         <label for="comentario">Crítica / Reseña</label>
         <textarea name="comentario" id="comentario" rows="5"><?php echo $textoResena; ?></textarea>
 
-        <label class="checkbox-label">
-            <input type="checkbox" name="spoiler" value="1" <?php echo $tieneSpoilers; ?>>
-            Contiene spoilers
-        </label>
-
         <button type="submit">Guardar cambios</button>
     </form>
 
-    <p><a href="<?php echo $base; ?>/index.php?ruta=pelicula/<?php echo $idPelicula; ?>">&larr; Volver a la película</a></p>
+    <p><a href="<?php echo $base; ?>/index.php?controller=PeliculaController&action=show&id=<?php echo $idPelicula; ?>">&larr; Volver a la película</a></p>
 </div>

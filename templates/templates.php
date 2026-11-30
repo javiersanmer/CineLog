@@ -3,27 +3,25 @@ use PlantillaAW\Seguridad\Seguridad;
 
 $base = defined('RUTA_APP') ? RUTA_APP : '';
 
-$titulo = "CineLog - Diario Social de Cine";
+$titulo = "CineLog - Catálogo y Reseñas de Cine";
 $rutaScript = $base . "/js/script.js";
 $cabecera = "CineLog";
 
 $menu = "<li><a href='{$base}/index.php'>Catálogo</a></li>";
 
 if (!Seguridad::estaAutenticado()) {
-    // Invitado (Visitante)
     $menu .= "<li class='nav-right'><a href='{$base}/index.php?controller=AuthController&action=loginForm'>Iniciar Sesión</a></li>";
     $menu .= "<li class='nav-right'><a href='{$base}/index.php?controller=AuthController&action=registerForm'>Crear Cuenta</a></li>";
 } else {
-    // Usuario autenticado (Cinéfilo o Admin)
     $loginUsuario = htmlspecialchars(Seguridad::getLogin());
-    $rolUsuario = Seguridad::getRol();
-    $avatar = htmlspecialchars($_SESSION['avatar'] ?? 'genericUser.png');
+    $rolUsuario = htmlspecialchars(Seguridad::getRol());
+    $avatar = htmlspecialchars(!empty($_SESSION['foto_perfil']) ? $_SESSION['foto_perfil'] : 'genericUser.png');
 
     $menu .= "<li><a href='{$base}/index.php?controller=WatchlistController&action=index'>Mi Watchlist</a></li>";
-    $menu .= "<li><a href='{$base}/index.php?controller=UserController&action=publicProfile&login={$loginUsuario}'>Mi Diario</a></li>";
 
-    if ($rolUsuario === 'admin') {
-        $menu .= "<li><a href='{$base}/index.php?controller=MovieController&action=create'>+ Nueva Película</a></li>";
+    if (Seguridad::getRol() === 'admin') {
+        $menu .= "<li><a href='{$base}/index.php?controller=PeliculaController&action=adminIndex'>Películas</a></li>";
+        $menu .= "<li><a href='{$base}/index.php?controller=ResenaController&action=adminIndex'>Reseñas</a></li>";
         $menu .= "<li><a href='{$base}/index.php?controller=UserController&action=index'>Usuarios</a></li>";
     }
 
@@ -36,4 +34,3 @@ if (!Seguridad::estaAutenticado()) {
 }
 
 $pie = "CineLog - DWES";
-?>
