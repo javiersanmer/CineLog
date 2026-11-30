@@ -53,7 +53,7 @@ class Pelicula extends Model {
     public function validar($datos) {
         $errores = [];
         foreach ($this->restrictions as $campo => $regex) {
-            if (!isset($datos[$campo]) || !preg_match($regex, trim((string)$datos[$campo]))) {
+            if (!isset($datos[$campo]) || !preg_match($regex, trim(strval($datos[$campo])))) {
                 $errores[$campo] = "El campo '$campo' no tiene un formato válido.";
             }
         }
@@ -61,15 +61,17 @@ class Pelicula extends Model {
     }
 
     /**
-     * Sanear datos antes de insert/update para evitar errores SQL con apóstrofes en Database.php (CU-09)
+     * Prepara los datos permitidos antes de insert/update (CU-09)
      */
     public function sanearDatos($datos) {
-        $con = Database::getCon();
         $limpios = [];
         foreach ($this->fillable as $campo) {
             if (array_key_exists($campo, $datos) && $datos[$campo] !== null && $datos[$campo] !== '') {
-                $limpios[$campo] = $con->real_escape_string(trim((string)$datos[$campo]));
+                $limpios[$campo] = trim(strval($datos[$campo]));
             }
+        }
+        if (isset($limpios['anio'])) {
+            $limpios['anio'] = intval($limpios['anio']);
         }
         return $limpios;
     }
@@ -78,9 +80,9 @@ class Pelicula extends Model {
      * CU-01: Películas mejor valoradas en portada
      */
     public function getMejorValoradas($limite = 10) {
-        $limite = (int)$limite;
+        $limite = intval($limite);
         $sql = "SELECT p.id, p.titulo, p.director, p.anio, p.genero, p.poster, p.sinopsis,
-                       COALESCE(ROUND(AVG(r.puntuacion), 1), 0) AS media_puntuacion, 
+                       COALESCE(ROUND(AVG(r.puntuacion), 1), 0) AS media_puntuacion,
                        COUNT(r.id) AS total_resenas
                 FROM {$this->table} p
                 LEFT JOIN resenas r ON p.id = r.pelicula_id
@@ -100,14 +102,14 @@ class Pelicula extends Model {
      * CU-01: Estrenos añadidos recientemente en portada
      */
     public function getRecientes($limite = 10) {
-        $limite = (int)$limite;
+        $limite = intval($limite);
         $sql = "SELECT p.id, p.titulo, p.director, p.anio, p.genero, p.poster, p.sinopsis,
-                       COALESCE(ROUND(AVG(r.puntuacion), 1), 0) AS media_puntuacion, 
+                       COALESCE(ROUND(AVG(r.puntuacion), 1), 0) AS media_puntuacion,
                        COUNT(r.id) AS total_resenas
                 FROM {$this->table} p
                 LEFT JOIN resenas r ON p.id = r.pelicula_id
                 GROUP BY p.id, p.titulo, p.director, p.anio, p.genero, p.poster, p.sinopsis
-                ORDER BY p.anio DESC, p.id DESC
+                ORDER BY p.id DESC, p.anio DESC
                 LIMIT $limite";
 
         $result = Database::query($sql);
@@ -125,25 +127,25 @@ class Pelicula extends Model {
         $con = Database::getCon();
         $condiciones = [];
 
-        if (!empty(trim((string)$termino))) {
-            $terminoEscapado = $con->real_escape_string(trim($termino));
+        if (!empty(trim(strval($termino)))) {
+            $terminoEscapado = $con->real_escape_string(trim(strval($termino)));
             $condiciones[] = "(p.titulo LIKE '%$terminoEscapado%' OR p.director LIKE '%$terminoEscapado%')";
         }
 
-        if (!empty(trim((string)$genero))) {
-            $generoEscapado = $con->real_escape_string(trim($genero));
+        if (!empty(trim(strval($genero)))) {
+            $generoEscapado = $con->real_escape_string(trim(strval($genero)));
             $condiciones[] = "p.genero = '$generoEscapado'";
         }
 
         if (!empty($anio)) {
-            $anioInt = (int)$anio;
+            $anioInt = intval($anio);
             $condiciones[] = "p.anio = $anioInt";
         }
 
         $where = !empty($condiciones) ? "WHERE " . implode(" AND ", $condiciones) : "";
 
         $sql = "SELECT p.id, p.titulo, p.director, p.anio, p.genero, p.poster, p.sinopsis,
-                       COALESCE(ROUND(AVG(r.puntuacion), 1), 0) AS media_puntuacion, 
+                       COALESCE(ROUND(AVG(r.puntuacion), 1), 0) AS media_puntuacion,
                        COUNT(r.id) AS total_resenas
                 FROM {$this->table} p
                 LEFT JOIN resenas r ON p.id = r.pelicula_id
@@ -189,9 +191,9 @@ class Pelicula extends Model {
      * CU-02: Consultar ficha técnica de película y puntuación media calculada
      */
     public function getFichaById($id) {
-        $id = (int)$id;
+        $id = intval($id);
         $sql = "SELECT p.id, p.titulo, p.director, p.anio, p.genero, p.poster, p.sinopsis,
-                       COALESCE(ROUND(AVG(r.puntuacion), 1), 0) AS media_puntuacion, 
+                       COALESCE(ROUND(AVG(r.puntuacion), 1), 0) AS media_puntuacion,
                        COUNT(r.id) AS total_resenas
                 FROM {$this->table} p
                 LEFT JOIN resenas r ON p.id = r.pelicula_id

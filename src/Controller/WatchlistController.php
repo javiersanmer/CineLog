@@ -2,7 +2,7 @@
 
 namespace PlantillaAW\Controller;
 
-use PlantillaAW\Database\Database;
+use PlantillaAW\Model\User;
 use PlantillaAW\Model\Watchlist;
 use PlantillaAW\Seguridad\Seguridad;
 use PlantillaAW\View\View;
@@ -15,7 +15,7 @@ class WatchlistController extends Controller {
 
     private function getUsuarioActualId(): int {
         if (!empty($_SESSION['id'])) {
-            return (int)$_SESSION['id'];
+            return intval($_SESSION['id']);
         }
 
         $login = Seguridad::getLogin();
@@ -23,13 +23,11 @@ class WatchlistController extends Controller {
             return 0;
         }
 
-        $con = Database::getCon();
-        $loginEscapado = $con->real_escape_string($login);
-        $resultado = Database::select('users', 'id', ['login'], [$loginEscapado]);
-
-        if (!empty($resultado[0]['id'])) {
-            $_SESSION['id'] = (int)$resultado[0]['id'];
-            return (int)$resultado[0]['id'];
+        $userModel = new User();
+        $usuario = $userModel->getByLogin($login);
+        if (!empty($usuario['id'])) {
+            $_SESSION['id'] = intval($usuario['id']);
+            return intval($usuario['id']);
         }
 
         return 0;
@@ -39,7 +37,7 @@ class WatchlistController extends Controller {
      * CU-07: Muestra el listado de películas pendientes (Watchlist) del usuario autenticado.
      */
     public function index() {
-        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        $urlLogin = RUTA_APP . '/index.php?controller=AuthController&action=loginForm';
         Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
         $userId = $this->getUsuarioActualId();
@@ -48,14 +46,11 @@ class WatchlistController extends Controller {
         }
 
         $peliculas = $this->model->getByUserId($userId);
-        $mensaje = $_GET['msg'] ?? '';
 
-        ob_start();
-        include dirname(__DIR__, 2) . '/templates/watchlist/index.php';
-        $contenidoVista = ob_get_clean();
-
-        View::render($contenidoVista, [
-            'titulo' => 'Mi Watchlist - CineLog'
+        View::render('watchlist/index', [
+            'titulo'    => 'Mi Watchlist - CineLog',
+            'peliculas' => $peliculas,
+            'mensaje'   => $_GET['msg'] ?? ''
         ]);
     }
 
@@ -63,11 +58,15 @@ class WatchlistController extends Controller {
      * CU-07: Añade o elimina una película de la Watchlist del usuario con un solo clic.
      */
     public function toggle($datos = null) {
-        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        $urlLogin = RUTA_APP . '/index.php?controller=AuthController&action=loginForm';
         Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(RUTA_APP . '/index.php?controller=WatchlistController&action=index');
+        }
+
         $datos = $datos ?? $_POST;
-        $peliculaId = (int)($datos['pelicula_id'] ?? $datos['movie_id'] ?? $_GET['pelicula_id'] ?? $_GET['movie_id'] ?? 0);
+        $peliculaId = intval($datos['pelicula_id'] ?? $datos['movie_id'] ?? $_GET['pelicula_id'] ?? 0);
         if ($peliculaId <= 0) {
             $this->redirect(RUTA_APP . '/index.php');
         }
@@ -85,8 +84,14 @@ class WatchlistController extends Controller {
             $msg = 'Película añadida a tu Watchlist.';
         }
 
-        $volver = $_SERVER['HTTP_REFERER'] ?? (RUTA_APP . '/index.php?ruta=watchlist');
-        $separador = (strpos($volver, '?') !== false) ? '&' : '?';
-        $this->redirect($volver . $separador . 'msg=' . urlencode($msg));
+        $origen = strval($datos['origen'] ?? '');
+        if ($origen === 'watchlist') {
+            $destino = RUTA_APP . '/index.php?controller=WatchlistController&action=index&msg=' . urlencode($msg);
+        } else if ($origen === 'ficha') {
+            $destino = RUTA_APP . '/index.php?controller=PeliculaController&action=show&id=' . $peliculaId . '&msg=' . urlencode($msg);
+        } else {
+            $destino = RUTA_APP . '/index.php?msg=' . urlencode($msg);
+        }
+        $this->redirect($destino);
     }
 }

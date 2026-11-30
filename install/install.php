@@ -5,101 +5,105 @@ if (file_exists($autoloadPath)) {
 }
 $configFile = dirname(__DIR__) . '/config/config.php';
 
-if(isset($_POST['install'])){
-//si existe el archivo de configuración lo usamos para conectar a la base de datos, si no existe lo creamos con los datos que llegan del formulario de instalación
-if(file_exists($configFile)){
-    include_once($configFile);
-    $host = DB_HOST;
-    $user = DB_USER;
-    $passDB = DB_PASS;
-    $nameDB = DB_NAME;
-    $portDB = DB_PORT;
-    try{
-        $conexion=new mysqli(DB_HOST,DB_USER,DB_PASS,DB_NAME,DB_PORT);
-    }catch(Exception $e){
-        $conexion=false;
-    }}else{
-//Datos que llegan del formulario de instalación de la base de datos
-    $host=$_POST['host'];
-    $user=$_POST['user'];
-    $passDB=$_POST['passDB'];
-    $nameDB=$_POST['nameDB'];
-    $portDB=$_POST['portDB'];
-    try{
-        $conexion=new mysqli($host,$user,$passDB,$nameDB,$portDB);
-    }catch(Exception $e){
-        $conexion=false;
-    }
+// Bloquear acceso si la aplicación ya está instalada
+if (file_exists($configFile)) {
+    header('Location: ../index.php');
+    exit();
 }
 
-if($conexion===false){
-    echo "Error al conectar con la base de datos<br> Verifica los datos de conexión<br>";
-   // echo $conexion->connect_error."<br>";
-}else{
-    //Creamos la ruta de la llamada del archivo de install.php
-    $ruta=$_SERVER['REQUEST_URI'];
-    //Extraemos la carpeta padre de la ruta actual
-    $ruta=explode('/',$ruta);
-    //le quitamos los dos últimos elementos del array
-    array_pop($ruta);
-    array_pop($ruta);
-    //Unimos los elementos del array con una barra
-    $ruta=implode('/',$ruta);
-    $contenidoArchivoConfig="<?php
-    define('DB_HOST','$host');
-    define('DB_USER','$user');
-    define('DB_PASS','$passDB');
-    define('DB_NAME','$nameDB');
-    define('DB_PORT','$portDB');
-    define('RUTA_APP','$ruta');
-    ?>";
-    $fp=fopen($configFile,"w");
-    if($fp===false){
-        echo "Error al crear el archivo de configuración<br>";
-        echo "Verifica los permisos de escritura en la carpeta config<br>";
-        echo "El archivo config.php no se ha podido crear<br>";
-        echo "Puede intentar crear el archivo config.php manualmente con el siguiente contenido:<br>";
-        echo "<pre>$contenidoArchivoConfig</pre>";
-    }else{
-       fwrite($fp,$contenidoArchivoConfig);
-       fclose($fp);
-       echo "Archivo de configuración creado con éxito<br>";
-        
-        //Datos que llegan del formulario de instalación del primer usuario
-        $loginAdmin=$_POST['login'];
-        $nameAdmin=$_POST['name'];
-        $surname1Admin=$_POST['surname1'];
-        $mailAdmin=$_POST['mail'];
-        $passAdmin=password_hash($_POST['pass'], PASSWORD_DEFAULT);
+$mensajeInstalacion = '';
+$errorInstalacion = '';
+$instalacionOk = false;
 
-        // Incluir las consultas de creación de tablas
-        include_once('consultas.php');
-        // Insertar el primer usuario administrador
-        $consultas[]="INSERT INTO `users` (`login`, `name`, `surname1`, `surname2`, `email`, `foto_perfil`, `password`, `rol`, `active`) 
-        VALUES 
-        ('$loginAdmin', '$nameAdmin', '$surname1Admin', NULL,'$mailAdmin', NULL, '$passAdmin', 'admin', '1') ";
+if (isset($_POST['install'])) {
+    $host = trim(strval($_POST['host'] ?? ''));
+    $user = trim(strval($_POST['user'] ?? ''));
+    $passDB = strval($_POST['passDB'] ?? '');
+    $nameDB = trim(strval($_POST['nameDB'] ?? ''));
+    $portDB = intval($_POST['portDB'] ?? 3306);
 
-        // Ejecutar las consultas
-        foreach($consultas as $consulta){
-             $resultado=$conexion->query($consulta);
-                if($resultado===false){
-                    echo "Error en la consulta: $consulta<br>";
-                    echo $conexion->error."<br>";
-                    break;
-                }else{
-                    echo "Consulta <br/>$consulta<br/>
-                        realizada con éxito<br>";
-                }
+    try {
+        $conexion = new mysqli($host, $user, $passDB, $nameDB, $portDB);
+    } catch (Exception $e) {
+        $conexion = false;
+    }
+
+    if ($conexion === false || $conexion->connect_errno) {
+        $errorInstalacion = "Error al conectar con la base de datos. Verifica los datos de conexión.";
+    } else {
+        $conexion->set_charset("utf8mb4");
+
+        $hostEsc = addslashes($host);
+        $userEsc = addslashes($user);
+        $passEsc = addslashes($passDB);
+        $nameEsc = addslashes($nameDB);
+
+        // Genera config.php con detección dinámica de RUTA_APP
+        $contenidoArchivoConfig = "<?php\n"
+            . "define('DB_HOST', '$hostEsc');\n"
+            . "define('DB_USER', '$userEsc');\n"
+            . "define('DB_PASS', '$passEsc');\n"
+            . "define('DB_NAME', '$nameEsc');\n"
+            . "define('DB_PORT', $portDB);\n\n"
+            . "\$rutaDetectada = rtrim(str_replace('\\\\', '/', dirname(\$_SERVER['SCRIPT_NAME'] ?? '')), '/');\n"
+            . "if (substr(\$rutaDetectada, -8) === '/install') {\n"
+            . "    \$rutaDetectada = substr(\$rutaDetectada, 0, -8);\n"
+            . "}\n"
+            . "define('RUTA_APP', \$rutaDetectada);\n";
+
+        $dirConfig = dirname($configFile);
+        if (!is_dir($dirConfig)) {
+            @mkdir($dirConfig, 0755, true);
         }
-        $conexion->close();
-        echo "Instalación finalizada con éxito<br>";    
+
+        $fp = @fopen($configFile, "w");
+        if ($fp === false) {
+            $errorInstalacion = "No se pudo crear config/config.php. Verifica los permisos de escritura en la carpeta config/.<br>"
+                . "Puedes crearlo manualmente con:<pre>" . htmlspecialchars($contenidoArchivoConfig) . "</pre>";
+        } else {
+            fwrite($fp, $contenidoArchivoConfig);
+            fclose($fp);
+            $mensajeInstalacion .= "Archivo de configuración creado con éxito.<br>";
+
+            // Datos del primer usuario administrador
+            $loginAdmin = trim(strval($_POST['login'] ?? ''));
+            $nameAdmin = trim(strval($_POST['name'] ?? ''));
+            $surname1Admin = trim(strval($_POST['surname1'] ?? ''));
+            $mailAdmin = trim(strval($_POST['mail'] ?? ''));
+            $passAdmin = password_hash(strval($_POST['pass'] ?? ''), PASSWORD_DEFAULT);
+
+            $consultas = [];
+            include_once('consultas.php');
+
+            $todoOk = true;
+            foreach ($consultas as $consulta) {
+                if ($conexion->query($consulta) === false) {
+                    $errorInstalacion = "Error en la consulta: " . htmlspecialchars($conexion->error);
+                    $todoOk = false;
+                    break;
+                }
+            }
+
+            if ($todoOk) {
+                $stmt = $conexion->prepare(
+                    "INSERT INTO `users` (`login`, `name`, `surname1`, `surname2`, `email`, `foto_perfil`, `password`, `rol`, `active`)
+                     VALUES (?, ?, ?, NULL, ?, 'genericUser.png', ?, 'admin', 1)
+                     ON DUPLICATE KEY UPDATE `password` = VALUES(`password`), `rol` = 'admin', `active` = 1"
+                );
+                $stmt->bind_param('sssss', $loginAdmin, $nameAdmin, $surname1Admin, $mailAdmin, $passAdmin);
+
+                if ($stmt->execute()) {
+                    $mensajeInstalacion .= "Tablas y administrador creados correctamente. Instalación finalizada con éxito.";
+                    $instalacionOk = true;
+                } else {
+                    $errorInstalacion = "Error al crear el administrador: " . htmlspecialchars($stmt->error);
+                }
+                $stmt->close();
+            }
+            $conexion->close();
         }
     }
-    }//Fin del if que comprueba si se ha pulsado el botón de instalación
-
-
-
-
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -108,45 +112,59 @@ if($conexion===false){
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Instalación de CineLog</title>
     <link rel="stylesheet" href="../css/styles.css">
-
 </head>
 <body>
-    <h1>Instalación de la aplicación CineLog</h1>
-    <form action="install.php" method="post">
-        <?php
-        //Si el archivo de configuración ya existe, mostramos un mensaje de advertencia informamos de que ya existe un archivo de configuración y que debe borrarse o será usado para instalar la base de datos con datos nuevos.
-        if(file_exists($configFile)){
-            echo "<p style='color:red'>El archivo de configuración ya existe. Si continúa, se sobrescribirá y se perderán los datos de la base de datos actual.</p>";
-        }else{
-        ?>
-        <h2>Base de datos</h2>
-        <label for="host">Servidor de base de datos</label>
-        <input type="text" name="host" id="host" required>
-        <label for="user">Usuario de la base de datos</label>
-        <input type="text" name="user" id="user" required>
-        <label for="passDB">Contraseña de la base de datos</label>
-        <input type="password" name="passDB" id="passDB" required>
-        <label for="nameDB">Nombre de la base de datos</label>
-        <input type="text" name="nameDB" id="nameDB" required>
-        <label for="portDB">Puerto de la base de datos</label>
-        <input type="number" name="portDB" id="portDB" required>
-        <?php
-        }
-        ?>
+    <header class="main-header">
+        <div class="header-brand">
+            <h1>CineLog - Instalador</h1>
+        </div>
+    </header>
+    <main class="container">
+        <div class="form-box">
+            <h2>Instalación de la aplicación CineLog</h2>
 
-        <h2>Administrador de la aplicación</h2>
-        <label for="login">Login del administrador</label>
-        <input type="text" name="login" id="login" required>
-        <label for="name">Nombre del administrador</label>
-        <input type="text" name="name" id="name" required>
-        <label for="surname1">Primer apellido del administrador</label>
-        <input type="text" name="surname1" id="surname1" required>
-        <label for="mail">Correo electrónico del administrador</label>
-        <input type="email" name="mail" id="mail" required>
-        <label for="pass">Contraseña del administrador</label>
-        <input type="password" name="pass" id="pass" required>
-        <input type="submit" name="install" value="Instalar">
-    </form>
-    
+            <?php if ($errorInstalacion !== '') { ?>
+                <div class="error"><?php echo $errorInstalacion; ?></div>
+            <?php } ?>
+
+            <?php if ($mensajeInstalacion !== '') { ?>
+                <div class="success">
+                    <?php echo $mensajeInstalacion; ?>
+                    <?php if ($instalacionOk) { ?>
+                        <p style="margin-top: 10px;"><a class="btn-action" href="../index.php">Ir a CineLog</a></p>
+                    <?php } ?>
+                </div>
+            <?php } ?>
+
+            <?php if (!$instalacionOk) { ?>
+            <form action="install.php" method="post">
+                <h3>Base de datos</h3>
+                <label for="host">Servidor de base de datos</label>
+                <input type="text" name="host" id="host" value="localhost" required>
+                <label for="user">Usuario de la base de datos</label>
+                <input type="text" name="user" id="user" required>
+                <label for="passDB">Contraseña de la base de datos</label>
+                <input type="password" name="passDB" id="passDB">
+                <label for="nameDB">Nombre de la base de datos</label>
+                <input type="text" name="nameDB" id="nameDB" value="cinelog" required>
+                <label for="portDB">Puerto de la base de datos</label>
+                <input type="number" name="portDB" id="portDB" value="3306" required>
+
+                <h3>Administrador de la aplicación</h3>
+                <label for="login">Login del administrador</label>
+                <input type="text" name="login" id="login" required>
+                <label for="name">Nombre del administrador</label>
+                <input type="text" name="name" id="name" required>
+                <label for="surname1">Primer apellido del administrador</label>
+                <input type="text" name="surname1" id="surname1" required>
+                <label for="mail">Correo electrónico del administrador</label>
+                <input type="email" name="mail" id="mail" required>
+                <label for="pass">Contraseña del administrador</label>
+                <input type="password" name="pass" id="pass" required>
+                <button type="submit" name="install" value="Instalar">Instalar</button>
+            </form>
+            <?php } ?>
+        </div>
+    </main>
 </body>
 </html>

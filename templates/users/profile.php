@@ -2,7 +2,8 @@
 $base = defined('RUTA_APP') ? RUTA_APP : '';
 $mensajeAlerta = !empty($mensaje) ? htmlspecialchars($mensaje) : '';
 $errorAlerta = !empty($error) ? htmlspecialchars($error) : '';
-$avatar = htmlspecialchars(!empty($usuario['avatar']) ? $usuario['avatar'] : 'genericUser.png');
+$avatarRaw = $usuario['foto_perfil'] ?? $usuario['avatar'] ?? 'genericUser.png';
+$avatar = htmlspecialchars(!empty($avatarRaw) ? $avatarRaw : 'genericUser.png');
 ?>
 
 <div class="form-box">
@@ -23,7 +24,7 @@ $avatar = htmlspecialchars(!empty($usuario['avatar']) ? $usuario['avatar'] : 'ge
         </div>
     </div>
 
-    <form action="<?php echo $base; ?>/index.php?ruta=perfil/editar"
+    <form action="<?php echo $base; ?>/index.php?controller=UserController&action=updateProfile"
           method="post"
           enctype="multipart/form-data"
           class="card-form">
