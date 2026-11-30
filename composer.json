@@ -13,5 +13,8 @@
             "PlantillaAW\\": "src/"
         }
     },
-    "require": {}
+    "require": {
+        "intervention/image": "^4.4",
+        "ext-mysqli": "*"
+    }
 }
