@@ -6,13 +6,13 @@ $mensajeAlerta = !empty($mensaje) ? htmlspecialchars($mensaje) : '';
 $errorAlerta = !empty($error) ? htmlspecialchars($error) : '';
 
 $idPelicula = (int)$pelicula['id'];
-$tituloPelicula = htmlspecialchars($pelicula['title']);
+$tituloPelicula = htmlspecialchars($pelicula['titulo']);
 $poster = htmlspecialchars(!empty($pelicula['poster']) ? $pelicula['poster'] : 'defaultPoster.png');
-$genero = htmlspecialchars($pelicula['genre']);
-$anio = (int)$pelicula['release_year'];
-$duracion = !empty($pelicula['duration']) ? (int)$pelicula['duration'] : 0;
+$genero = htmlspecialchars($pelicula['genero']);
+$anio = (int)$pelicula['anio'];
+$duracion = !empty($pelicula['duracion']) ? (int)$pelicula['duracion'] : 0;
 $director = htmlspecialchars($pelicula['director']);
-$sinopsis = nl2br(htmlspecialchars($pelicula['synopsis']));
+$sinopsis = nl2br(htmlspecialchars($pelicula['sinopsis']));
 
 $puntuacionTexto = ($mediaPuntuacion !== null)
     ? number_format((float)$mediaPuntuacion, 1)
@@ -21,7 +21,7 @@ $totalResenas = count($resenas);
 
 $estaAutenticado = Seguridad::estaAutenticado();
 $esAdmin = (Seguridad::getRol() === 'admin');
-$textoWatchlist = !empty($enWatchlist) ? 'Quitar de mi Watchlist' : '+ Añadir a mi Watchlist';
+$textoWatchlist = !empty($enWatchlist) ? '✓ Quitar de mi Watchlist' : '+ Añadir a mi Watchlist';
 ?>
 
 <?php if ($mensajeAlerta !== '') { ?>
@@ -59,8 +59,8 @@ $textoWatchlist = !empty($enWatchlist) ? 'Quitar de mi Watchlist' : '+ Añadir a
 
         <div class="detail-actions">
             <?php if ($estaAutenticado) { ?>
-                <form action="<?php echo $base; ?>/index.php?controller=WatchlistController&action=toggle" method="post" class="inline-form">
-                    <input type="hidden" name="movie_id" value="<?php echo $idPelicula; ?>">
+                <form action="<?php echo $base; ?>/index.php?ruta=watchlist/toggle" method="post" class="inline-form">
+                    <input type="hidden" name="pelicula_id" value="<?php echo $idPelicula; ?>">
                     <button type="submit" class="btn-action">
                         <?php echo $textoWatchlist; ?>
                     </button>
@@ -68,13 +68,15 @@ $textoWatchlist = !empty($enWatchlist) ? 'Quitar de mi Watchlist' : '+ Añadir a
             <?php } ?>
 
             <?php if ($esAdmin) { ?>
-                <a class="btn-small" href="<?php echo $base; ?>/index.php?controller=MovieController&action=edit&id=<?php echo $idPelicula; ?>">
+                <a class="btn-small" href="<?php echo $base; ?>/index.php?ruta=admin/peliculas/editar/<?php echo $idPelicula; ?>">
                     Editar película
                 </a>
-                <a class="btn-danger" href="<?php echo $base; ?>/index.php?controller=MovieController&action=destroy&id=<?php echo $idPelicula; ?>"
-                   onclick="return confirm('¿Eliminar esta película y todas sus reseñas?');">
-                    Eliminar
-                </a>
+                <form action="<?php echo $base; ?>/index.php?ruta=admin/peliculas/eliminar/<?php echo $idPelicula; ?>"
+                      method="post"
+                      class="inline-form"
+                      onsubmit="return confirm('¿Eliminar esta película y todas sus reseñas?');">
+                    <button type="submit" class="btn-danger">Eliminar</button>
+                </form>
             <?php } ?>
         </div>
     </div>
@@ -83,11 +85,11 @@ $textoWatchlist = !empty($enWatchlist) ? 'Quitar de mi Watchlist' : '+ Añadir a
 <?php if ($estaAutenticado) { ?>
     <section class="review-form-section">
         <h3>Registrar película vista / Escribir reseña</h3>
-        <?php include dirname(__DIR__) . '/reviews/_form.php'; ?>
+        <?php include dirname(__DIR__) . '/reviews/form.php'; ?>
     </section>
 <?php } ?>
 
 <section class="movie-reviews-section">
     <h3>Reseñas de la comunidad (<?php echo $totalResenas; ?>)</h3>
-    <?php include dirname(__DIR__) . '/reviews/_list.php'; ?>
+    <?php include dirname(__DIR__) . '/reviews/list.php'; ?>
 </section>

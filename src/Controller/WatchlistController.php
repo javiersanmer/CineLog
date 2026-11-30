@@ -2,8 +2,8 @@
 
 namespace PlantillaAW\Controller;
 
+use PlantillaAW\Database\Database;
 use PlantillaAW\Model\Watchlist;
-use PlantillaAW\Model\User;
 use PlantillaAW\Seguridad\Seguridad;
 use PlantillaAW\View\View;
 
@@ -13,19 +13,41 @@ class WatchlistController extends Controller {
         parent::__construct(new Watchlist(), new View());
     }
 
+    private function getUsuarioActualId(): int {
+        if (!empty($_SESSION['id'])) {
+            return (int)$_SESSION['id'];
+        }
+
+        $login = Seguridad::getLogin();
+        if ($login === '') {
+            return 0;
+        }
+
+        $con = Database::getCon();
+        $loginEscapado = $con->real_escape_string($login);
+        $resultado = Database::select('users', 'id', ['login'], [$loginEscapado]);
+
+        if (!empty($resultado[0]['id'])) {
+            $_SESSION['id'] = (int)$resultado[0]['id'];
+            return (int)$resultado[0]['id'];
+        }
+
+        return 0;
+    }
+
     /**
      * CU-07: Muestra el listado de películas pendientes (Watchlist) del usuario autenticado.
      */
     public function index() {
-        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'user', 'registrado', 'admin');
+        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
-        $userModel = new User();
-        $usuario = $userModel->getByLogin(Seguridad::getLogin());
-        if (!$usuario) {
-            $this->redirect(RUTA_APP . '/index.php?controller=AuthController&action=loginForm');
+        $userId = $this->getUsuarioActualId();
+        if ($userId <= 0) {
+            $this->redirect($urlLogin);
         }
 
-        $peliculas = $this->model->getByUserId((int)$usuario['id']);
+        $peliculas = $this->model->getByUserId($userId);
         $mensaje = $_GET['msg'] ?? '';
 
         ob_start();
@@ -41,7 +63,8 @@ class WatchlistController extends Controller {
      * CU-07: Añade o elimina una película de la Watchlist del usuario con un solo clic.
      */
     public function toggle($datos = null) {
-        Seguridad::segura(RUTA_APP . '/index.php?controller=AuthController&action=loginForm', 'user', 'registrado', 'admin');
+        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
         $datos = $datos ?? $_POST;
         $peliculaId = (int)($datos['pelicula_id'] ?? $datos['movie_id'] ?? $_GET['pelicula_id'] ?? $_GET['movie_id'] ?? 0);
@@ -49,13 +72,10 @@ class WatchlistController extends Controller {
             $this->redirect(RUTA_APP . '/index.php');
         }
 
-        $userModel = new User();
-        $usuario = $userModel->getByLogin(Seguridad::getLogin());
-        if (!$usuario) {
-            $this->redirect(RUTA_APP . '/index.php?controller=AuthController&action=loginForm');
+        $userId = $this->getUsuarioActualId();
+        if ($userId <= 0) {
+            $this->redirect($urlLogin);
         }
-
-        $userId = (int)$usuario['id'];
 
         if ($this->model->estaEnWatchlist($userId, $peliculaId)) {
             $this->model->eliminar($userId, $peliculaId);
@@ -65,7 +85,7 @@ class WatchlistController extends Controller {
             $msg = 'Película añadida a tu Watchlist.';
         }
 
-        $volver = $_SERVER['HTTP_REFERER'] ?? (RUTA_APP . '/index.php?controller=WatchlistController&action=index');
+        $volver = $_SERVER['HTTP_REFERER'] ?? (RUTA_APP . '/index.php?ruta=watchlist');
         $separador = (strpos($volver, '?') !== false) ? '&' : '?';
         $this->redirect($volver . $separador . 'msg=' . urlencode($msg));
     }
