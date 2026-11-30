@@ -14,7 +14,7 @@
         }
     },
     "require": {
-        "intervention/image": "^4.4",
+        "intervention/image": "3.*",
         "ext-mysqli": "*"
     }
 }

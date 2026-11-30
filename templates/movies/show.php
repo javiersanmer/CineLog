@@ -1,26 +1,23 @@
 <?php
-use PlantillaAW\Seguridad\Seguridad;
-
 $base = defined('RUTA_APP') ? RUTA_APP : '';
 $mensajeAlerta = !empty($mensaje) ? htmlspecialchars($mensaje) : '';
 $errorAlerta = !empty($error) ? htmlspecialchars($error) : '';
 
-$idPelicula = (int)$pelicula['id'];
+$idPelicula = intval($pelicula['id']);
 $tituloPelicula = htmlspecialchars($pelicula['titulo']);
 $poster = htmlspecialchars(!empty($pelicula['poster']) ? $pelicula['poster'] : 'defaultPoster.png');
 $genero = htmlspecialchars($pelicula['genero']);
-$anio = (int)$pelicula['anio'];
-$duracion = !empty($pelicula['duracion']) ? (int)$pelicula['duracion'] : 0;
+$anio = intval($pelicula['anio']);
 $director = htmlspecialchars($pelicula['director']);
-$sinopsis = nl2br(htmlspecialchars($pelicula['sinopsis']));
+$sinopsis = nl2br(htmlspecialchars($pelicula['sinopsis'] ?? ''));
 
 $puntuacionTexto = ($mediaPuntuacion !== null)
-    ? number_format((float)$mediaPuntuacion, 1)
+    ? number_format(floatval($mediaPuntuacion), 1)
     : 'Sin votos';
 $totalResenas = count($resenas);
 
-$estaAutenticado = Seguridad::estaAutenticado();
-$esAdmin = (Seguridad::getRol() === 'admin');
+$estaAutenticado = \PlantillaAW\Seguridad\Seguridad::estaAutenticado();
+$esAdmin = (\PlantillaAW\Seguridad\Seguridad::getRol() === 'admin');
 $textoWatchlist = !empty($enWatchlist) ? '✓ Quitar de mi Watchlist' : '+ Añadir a mi Watchlist';
 ?>
 
@@ -42,9 +39,6 @@ $textoWatchlist = !empty($enWatchlist) ? '✓ Quitar de mi Watchlist' : '+ Añad
         <div class="detail-badges">
             <span class="badge"><?php echo $genero; ?></span>
             <span class="badge"><?php echo $anio; ?></span>
-            <?php if ($duracion > 0) { ?>
-                <span class="badge"><?php echo $duracion; ?> min</span>
-            <?php } ?>
         </div>
 
         <h2><?php echo $tituloPelicula; ?></h2>
@@ -59,8 +53,10 @@ $textoWatchlist = !empty($enWatchlist) ? '✓ Quitar de mi Watchlist' : '+ Añad
 
         <div class="detail-actions">
             <?php if ($estaAutenticado) { ?>
-                <form action="<?php echo $base; ?>/index.php?ruta=watchlist/toggle" method="post" class="inline-form">
+                <form action="<?php echo $base; ?>/index.php?controller=WatchlistController&action=toggle" method="post" class="inline-form">
+                    <?php echo \PlantillaAW\Seguridad\Seguridad::csrfField(); ?>
                     <input type="hidden" name="pelicula_id" value="<?php echo $idPelicula; ?>">
+                    <input type="hidden" name="origen" value="ficha">
                     <button type="submit" class="btn-action">
                         <?php echo $textoWatchlist; ?>
                     </button>
@@ -68,13 +64,14 @@ $textoWatchlist = !empty($enWatchlist) ? '✓ Quitar de mi Watchlist' : '+ Añad
             <?php } ?>
 
             <?php if ($esAdmin) { ?>
-                <a class="btn-small" href="<?php echo $base; ?>/index.php?ruta=admin/peliculas/editar/<?php echo $idPelicula; ?>">
+                <a class="btn-small" href="<?php echo $base; ?>/index.php?controller=PeliculaController&action=edit&id=<?php echo $idPelicula; ?>">
                     Editar película
                 </a>
-                <form action="<?php echo $base; ?>/index.php?ruta=admin/peliculas/eliminar/<?php echo $idPelicula; ?>"
+                <form action="<?php echo $base; ?>/index.php?controller=PeliculaController&action=destroy&id=<?php echo $idPelicula; ?>"
                       method="post"
                       class="inline-form"
                       onsubmit="return confirm('¿Eliminar esta película y todas sus reseñas?');">
+                    <?php echo \PlantillaAW\Seguridad\Seguridad::csrfField(); ?>
                     <button type="submit" class="btn-danger">Eliminar</button>
                 </form>
             <?php } ?>
@@ -84,7 +81,7 @@ $textoWatchlist = !empty($enWatchlist) ? '✓ Quitar de mi Watchlist' : '+ Añad
 
 <?php if ($estaAutenticado) { ?>
     <section class="review-form-section">
-        <h3>Registrar película vista / Escribir reseña</h3>
+        <h3>Escribir una reseña</h3>
         <?php include dirname(__DIR__) . '/reviews/form.php'; ?>
     </section>
 <?php } ?>

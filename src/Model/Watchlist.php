@@ -16,7 +16,7 @@ class Watchlist extends Model {
 
     // Validación de formato de fecha (CU-07)
     protected $restrictions = [
-        'fecha_anadida' => '/^\d{4}-\d{2}-\d{2}$/'
+        'fecha_anadida' => '/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/'
     ];
 
     public $id;
@@ -37,16 +37,12 @@ class Watchlist extends Model {
 
     /**
      * CU-07: Comprueba si una película ya está en la Watchlist de un usuario
-     *
-     * @param int $userId
-     * @param int $peliculaId
-     * @return bool
      */
     public function estaEnWatchlist($userId, $peliculaId) {
-        $userId = (int)$userId;
-        $peliculaId = (int)$peliculaId;
-        $sql = "SELECT id FROM {$this->table} 
-                WHERE user_id = $userId AND pelicula_id = $peliculaId 
+        $userId = intval($userId);
+        $peliculaId = intval($peliculaId);
+        $sql = "SELECT id FROM {$this->table}
+                WHERE user_id = $userId AND pelicula_id = $peliculaId
                 LIMIT 1";
 
         $result = Database::query($sql);
@@ -55,23 +51,18 @@ class Watchlist extends Model {
 
     /**
      * CU-07: Añade una película a la lista de "Quiero ver" del usuario (evitando duplicados)
-     *
-     * @param int $userId
-     * @param int $peliculaId
-     * @param string|null $fecha
-     * @return bool
      */
     public function agregar($userId, $peliculaId, $fecha = null) {
-        $userId = (int)$userId;
-        $peliculaId = (int)$peliculaId;
+        $userId = intval($userId);
+        $peliculaId = intval($peliculaId);
 
         if ($this->estaEnWatchlist($userId, $peliculaId)) {
             return true;
         }
 
-        $fechaValida = (!empty($fecha) && preg_match($this->restrictions['fecha_anadida'], trim((string)$fecha)))
-            ? trim((string)$fecha)
-            : date('Y-m-d');
+        $fechaValida = (!empty($fecha) && preg_match($this->restrictions['fecha_anadida'], trim(strval($fecha))))
+            ? trim(strval($fecha))
+            : date('Y-m-d H:i:s');
 
         return (bool)$this->insert([
             'user_id'       => $userId,
@@ -82,15 +73,11 @@ class Watchlist extends Model {
 
     /**
      * CU-07: Quita una película de la Watchlist del usuario
-     *
-     * @param int $userId
-     * @param int $peliculaId
-     * @return bool
      */
     public function eliminar($userId, $peliculaId) {
-        $userId = (int)$userId;
-        $peliculaId = (int)$peliculaId;
-        $sql = "DELETE FROM {$this->table} 
+        $userId = intval($userId);
+        $peliculaId = intval($peliculaId);
+        $sql = "DELETE FROM {$this->table}
                 WHERE user_id = $userId AND pelicula_id = $peliculaId";
 
         return (bool)Database::query($sql);
@@ -98,12 +85,9 @@ class Watchlist extends Model {
 
     /**
      * CU-07: Obtiene todas las películas pendientes (Watchlist) de un usuario
-     *
-     * @param int $userId
-     * @return array
      */
     public function getByUserId($userId) {
-        $userId = (int)$userId;
+        $userId = intval($userId);
         $sql = "SELECT w.id AS watchlist_id, w.fecha_anadida,
                        p.id, p.titulo, p.director, p.anio, p.genero, p.poster, p.sinopsis,
                        COALESCE(ROUND(AVG(r.puntuacion), 1), 0) AS media_puntuacion
@@ -123,18 +107,15 @@ class Watchlist extends Model {
     }
 
     /**
-     * CU-07: Devuelve solo los IDs de películas en la Watchlist del usuario (útil para marcar botones en el catálogo)
-     *
-     * @param int $userId
-     * @return array Lista plana de enteros [1, 4, 9...]
+     * CU-07: Devuelve solo los IDs de películas en la Watchlist del usuario
      */
     public function getPeliculaIdsByUserId($userId) {
-        $userId = (int)$userId;
+        $userId = intval($userId);
         $sql = "SELECT pelicula_id FROM {$this->table} WHERE user_id = $userId";
         $result = Database::query($sql);
         $ids = [];
         while ($row = $result->fetch_assoc()) {
-            $ids[] = (int)$row['pelicula_id'];
+            $ids[] = intval($row['pelicula_id']);
         }
         return $ids;
     }

@@ -1,13 +1,14 @@
 <?php
 $base = defined('RUTA_APP') ? RUTA_APP : '';
-$idPelicula = (int)$pelicula['id'];
+$idPelicula = intval($pelicula['id']);
 $fechaHoy = date('Y-m-d');
 ?>
 
-<form action="<?php echo $base; ?>/index.php?ruta=resena/crear"
+<form action="<?php echo $base; ?>/index.php?controller=ResenaController&action=store"
       method="post"
       class="card-form"
       onsubmit="return validateForm(this, { puntuacion: '/^(1|1\\.5|2|2\\.5|3|3\\.5|4|4\\.5|5)$/' });">
+    <?php echo \PlantillaAW\Seguridad\Seguridad::csrfField(); ?>
     <input type="hidden" name="pelicula_id" value="<?php echo $idPelicula; ?>">
 
     <div class="form-row">
@@ -35,9 +36,5 @@ $fechaHoy = date('Y-m-d');
     <label for="comentario">Crítica / Reseña (opcional)</label>
     <textarea name="comentario" id="comentario" rows="4" placeholder="Comparte tu opinión sobre la película..."></textarea>
 
-    <label class="checkbox-label">
-        <input type="checkbox" name="spoiler" value="1"> Esta reseña contiene spoilers
-    </label>
-
-    <button type="submit">Publicar en mi diario</button>
+    <button type="submit">Publicar reseña</button>
 </form>

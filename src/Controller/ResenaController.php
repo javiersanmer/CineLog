@@ -2,9 +2,8 @@
 
 namespace PlantillaAW\Controller;
 
-use PlantillaAW\Database\Database;
-use PlantillaAW\Model\Resena;
 use PlantillaAW\Model\Pelicula;
+use PlantillaAW\Model\Resena;
 use PlantillaAW\Seguridad\Seguridad;
 use PlantillaAW\View\View;
 
@@ -14,55 +13,31 @@ class ResenaController extends Controller {
         parent::__construct(new Resena(), new View());
     }
 
-    /**
-     * Obtiene el ID del usuario autenticado a partir de su login en sesión.
-     */
-    private function getUsuarioActualId(): int {
-        if (!empty($_SESSION['id'])) {
-            return (int)$_SESSION['id'];
-        }
-
-        $login = Seguridad::getLogin();
-        if ($login === '') {
-            return 0;
-        }
-
-        $con = Database::getCon();
-        $loginEscapado = $con->real_escape_string($login);
-        $resultado = Database::select('users', 'id', ['login'], [$loginEscapado]);
-
-        if (!empty($resultado[0]['id'])) {
-            $_SESSION['id'] = (int)$resultado[0]['id'];
-            return (int)$resultado[0]['id'];
-        }
-
-        return 0;
-    }
-
-    /**
-     * CU-05: Registrar película vista (Log) y escribir reseña.
-     */
     public function store($datos = null) {
-        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        $urlLogin = RUTA_APP . '/index.php?controller=AuthController&action=loginForm';
         Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
-        $datos = $datos ?? $_POST;
-        $peliculaId = (int)($datos['movie_id'] ?? $datos['pelicula_id'] ?? 0);
-        $puntuacion = $datos['rating'] ?? $datos['puntuacion'] ?? '';
-        $fechaVista = trim((string)($datos['watched_date'] ?? $datos['fecha_vista'] ?? ''));
-        if ($fechaVista === '') {
-            $fechaVista = date('Y-m-d');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(RUTA_APP . '/index.php');
         }
-        $comentario = trim((string)($datos['review_text'] ?? $datos['comentario'] ?? ''));
-        $spoiler = (!empty($datos['has_spoilers']) || !empty($datos['spoiler'])) ? 1 : 0;
 
-        $urlFicha = RUTA_APP . '/index.php?ruta=pelicula/' . $peliculaId;
-
+        $datos = $datos ?? $_POST;
+        $peliculaId = intval($datos['pelicula_id'] ?? $datos['movie_id'] ?? 0);
         if ($peliculaId <= 0) {
             $this->redirect(RUTA_APP . '/index.php');
         }
 
-        $userId = $this->getUsuarioActualId();
+        $urlFicha = RUTA_APP . '/index.php?controller=PeliculaController&action=show&id=' . $peliculaId;
+        Seguridad::verificarCsrf($urlFicha);
+
+        $puntuacion = $datos['puntuacion'] ?? $datos['rating'] ?? '';
+        $fechaVista = trim(strval($datos['fecha_vista'] ?? $datos['watched_date'] ?? ''));
+        if ($fechaVista === '') {
+            $fechaVista = date('Y-m-d');
+        }
+        $comentario = trim(strval($datos['comentario'] ?? $datos['review_text'] ?? ''));
+
+        $userId = Seguridad::getUserId();
         if ($userId <= 0) {
             $this->redirect($urlLogin);
         }
@@ -72,8 +47,7 @@ class ResenaController extends Controller {
             'pelicula_id' => $peliculaId,
             'puntuacion'  => $puntuacion,
             'fecha_vista' => $fechaVista,
-            'comentario'  => $comentario,
-            'spoiler'     => $spoiler
+            'comentario'  => $comentario
         ];
 
         $errores = $this->model->validar($payload);
@@ -82,90 +56,84 @@ class ResenaController extends Controller {
             $this->redirect($urlFicha . '&error=' . urlencode($primerError));
         }
 
-        // Evitar error de clave UNIQUE si el usuario ya reseñó esta película
         $existente = $this->model->getByUserAndPelicula($userId, $peliculaId);
         $datosLimpios = $this->model->sanearDatos($payload);
 
         if ($existente) {
-            $this->model->updateById((int)$existente['id'], $datosLimpios);
+            $this->model->updateById(intval($existente['id']), $datosLimpios);
             $this->redirect($urlFicha . '&msg=' . urlencode('Tu reseña anterior se ha actualizado.'));
         }
 
         $this->model->insert($datosLimpios);
-        $this->redirect($urlFicha . '&msg=' . urlencode('Reseña registrada en tu diario.'));
+        $this->redirect($urlFicha . '&msg=' . urlencode('Reseña publicada.'));
     }
 
-    /**
-     * CU-06: Mostrar formulario de edición de reseña propia.
-     */
     public function edit($id = null) {
-        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        $urlLogin = RUTA_APP . '/index.php?controller=AuthController&action=loginForm';
         Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
-        $idResena = (int)($id ?? $_GET['id'] ?? 0);
+        $idResena = intval($id ?? $_REQUEST['id'] ?? 0);
         $resena = $this->model->getById($idResena);
         if (!$resena) {
             $this->redirect(RUTA_APP . '/index.php');
         }
 
-        $userId = $this->getUsuarioActualId();
-        if ((int)$resena['user_id'] !== $userId) {
-            $this->redirect(RUTA_APP . '/index.php?ruta=pelicula/' . (int)$resena['pelicula_id']);
+        $userId = Seguridad::getUserId();
+        if (intval($resena['user_id']) !== $userId) {
+            $this->redirect(RUTA_APP . '/index.php?controller=PeliculaController&action=show&id=' . intval($resena['pelicula_id']));
         }
 
-        $peliculaModel = new Pelicula();
-        $pelicula = $peliculaModel->getById((int)$resena['pelicula_id']);
-        $error = '';
+        $pelicula = (new Pelicula())->getById(intval($resena['pelicula_id']));
 
-        ob_start();
-        include dirname(__DIR__, 2) . '/templates/reviews/edit.php';
-        $contenidoVista = ob_get_clean();
-
-        View::render($contenidoVista, [
-            'titulo' => 'Editar Reseña - CineLog'
+        View::render('reviews/edit', [
+            'titulo'   => 'Editar Reseña - CineLog',
+            'resena'   => $resena,
+            'pelicula' => $pelicula,
+            'error'    => $_GET['error'] ?? ''
         ]);
     }
 
-    /**
-     * CU-06: Guardar cambios de una reseña propia.
-     */
     public function update($id = null, $datos = null) {
-        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        $urlLogin = RUTA_APP . '/index.php?controller=AuthController&action=loginForm';
         Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
-        $idResena = (int)($id ?? $_GET['id'] ?? 0);
-        $datos = $datos ?? $_POST;
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(RUTA_APP . '/index.php');
+        }
 
+        $idResena = intval($id ?? $_REQUEST['id'] ?? 0);
+        Seguridad::verificarCsrf(RUTA_APP . '/index.php?controller=ResenaController&action=edit&id=' . $idResena);
+
+        $datos = $datos ?? $_POST;
         $resena = $this->model->getById($idResena);
         if (!$resena) {
             $this->redirect(RUTA_APP . '/index.php');
         }
 
-        $userId = $this->getUsuarioActualId();
-        $urlFicha = RUTA_APP . '/index.php?ruta=pelicula/' . (int)$resena['pelicula_id'];
+        $userId = Seguridad::getUserId();
+        $urlFicha = RUTA_APP . '/index.php?controller=PeliculaController&action=show&id=' . intval($resena['pelicula_id']);
 
-        if ((int)$resena['user_id'] !== $userId) {
+        if (intval($resena['user_id']) !== $userId) {
             $this->redirect($urlFicha);
         }
 
-        $puntuacion = $datos['rating'] ?? $datos['puntuacion'] ?? $resena['puntuacion'];
-        $fechaVista = trim((string)($datos['watched_date'] ?? $datos['fecha_vista'] ?? $resena['fecha_vista']));
+        $puntuacion = $datos['puntuacion'] ?? $datos['rating'] ?? $resena['puntuacion'];
+        $fechaVista = trim(strval($datos['fecha_vista'] ?? $datos['watched_date'] ?? $resena['fecha_vista']));
         if ($fechaVista === '') {
             $fechaVista = $resena['fecha_vista'] ?: date('Y-m-d');
         }
-        $comentario = trim((string)($datos['review_text'] ?? $datos['comentario'] ?? ''));
-        $spoiler = (!empty($datos['has_spoilers']) || !empty($datos['spoiler'])) ? 1 : 0;
+        $comentario = trim(strval($datos['comentario'] ?? $datos['review_text'] ?? ''));
 
         $payload = [
             'puntuacion'  => $puntuacion,
             'fecha_vista' => $fechaVista,
-            'comentario'  => $comentario,
-            'spoiler'     => $spoiler
+            'comentario'  => $comentario
         ];
 
         $errores = $this->model->validar($payload);
         if (!empty($errores)) {
-            $this->redirect(RUTA_APP . '/index.php?ruta=resena/editar/' . $idResena);
+            $primerError = reset($errores);
+            $this->redirect(RUTA_APP . '/index.php?controller=ResenaController&action=edit&id=' . $idResena . '&error=' . urlencode($primerError));
         }
 
         $datosLimpios = $this->model->sanearDatos($payload);
@@ -174,25 +142,27 @@ class ResenaController extends Controller {
         $this->redirect($urlFicha . '&msg=' . urlencode('Reseña actualizada.'));
     }
 
-    /**
-     * CU-06 / CU-10: Eliminar reseña propia (autor) o por moderación (admin).
-     */
     public function destroy($id = null) {
-        $urlLogin = RUTA_APP . '/index.php?ruta=login';
+        $urlLogin = RUTA_APP . '/index.php?controller=AuthController&action=loginForm';
         Seguridad::segura($urlLogin, 'user', 'registrado', 'admin');
 
-        $idResena = (int)($id ?? $_GET['id'] ?? 0);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(RUTA_APP . '/index.php');
+        }
+
+        $idResena = intval($id ?? $_REQUEST['id'] ?? 0);
         $resena = $this->model->getById($idResena);
         if (!$resena) {
             $this->redirect(RUTA_APP . '/index.php');
         }
 
-        $userId = $this->getUsuarioActualId();
-        $esAutor = ((int)$resena['user_id'] === $userId);
-        $esAdmin = (Seguridad::getRol() === 'admin');
+        $peliculaId = intval($resena['pelicula_id']);
+        $urlFicha = RUTA_APP . '/index.php?controller=PeliculaController&action=show&id=' . $peliculaId;
+        Seguridad::verificarCsrf($urlFicha);
 
-        $peliculaId = (int)$resena['pelicula_id'];
-        $urlFicha = RUTA_APP . '/index.php?ruta=pelicula/' . $peliculaId;
+        $userId = Seguridad::getUserId();
+        $esAutor = (intval($resena['user_id']) === $userId);
+        $esAdmin = (Seguridad::getRol() === 'admin');
 
         if (!$esAutor && !$esAdmin) {
             $this->redirect($urlFicha);
@@ -200,6 +170,20 @@ class ResenaController extends Controller {
 
         $this->model->deleteById($idResena);
 
+        if ($esAdmin && !empty($_POST['desde_admin'])) {
+            $this->redirect(RUTA_APP . '/index.php?controller=ResenaController&action=adminIndex&msg=' . urlencode('Reseña eliminada por moderación.'));
+        }
+
         $this->redirect($urlFicha . '&msg=' . urlencode('Reseña eliminada.'));
+    }
+
+    public function adminIndex() {
+        Seguridad::segura(RUTA_APP . '/index.php', 'admin');
+
+        View::render('reviews/admin', [
+            'titulo'  => 'Moderación de Reseñas - CineLog',
+            'resenas' => $this->model->getAllAdmin(),
+            'mensaje' => $_GET['msg'] ?? ''
+        ]);
     }
 }
