@@ -6,9 +6,14 @@ if (file_exists($autoloadPath)) {
 $configFile = dirname(__DIR__) . '/config/config.php';
 
 if(isset($_POST['install'])){
-//si existe el archivo de configuración lo usamos para connectar a la base de datos, si no existe lo creamos con los datos que llegan del formulario de instalación
+//si existe el archivo de configuración lo usamos para conectar a la base de datos, si no existe lo creamos con los datos que llegan del formulario de instalación
 if(file_exists($configFile)){
     include_once($configFile);
+    $host = DB_HOST;
+    $user = DB_USER;
+    $passDB = DB_PASS;
+    $nameDB = DB_NAME;
+    $portDB = DB_PORT;
     try{
         $conexion=new mysqli(DB_HOST,DB_USER,DB_PASS,DB_NAME,DB_PORT);
     }catch(Exception $e){
@@ -70,9 +75,9 @@ if($conexion===false){
         // Incluir las consultas de creación de tablas
         include_once('consultas.php');
         // Insertar el primer usuario administrador
-        $consultas[]="INSERT INTO `users` (`login`, `name`, `surname1`, `surname2`, `email`, `password`, `rol`, `enabled`) 
+        $consultas[]="INSERT INTO `users` (`login`, `name`, `surname1`, `surname2`, `email`, `foto_perfil`, `password`, `rol`, `active`) 
         VALUES 
-        ('$loginAdmin', '$nameAdmin', '$surname1Admin', NULL,'$mailAdmin', '$passAdmin', 'admin', '1') ";
+        ('$loginAdmin', '$nameAdmin', '$surname1Admin', NULL,'$mailAdmin', NULL, '$passAdmin', 'admin', '1') ";
 
         // Ejecutar las consultas
         foreach($consultas as $consulta){
@@ -101,12 +106,12 @@ if($conexion===false){
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Instalación de anuncios</title>
+    <title>Instalación de CineLog</title>
     <link rel="stylesheet" href="../css/styles.css">
 
 </head>
 <body>
-    <h1>Instalación de la aplicación de anuncios</h1>
+    <h1>Instalación de la aplicación CineLog</h1>
     <form action="install.php" method="post">
         <?php
         //Si el archivo de configuración ya existe, mostramos un mensaje de advertencia informamos de que ya existe un archivo de configuración y que debe borrarse o será usado para instalar la base de datos con datos nuevos.
