@@ -52,6 +52,7 @@ $errorAlerta = !empty($error) ? htmlspecialchars($error) : '';
                               method="post"
                               class="inline-form"
                               onsubmit="return confirm('¿Eliminar esta película y todas sus reseñas?');">
+                            <?php echo \PlantillaAW\Seguridad\Seguridad::csrfField(); ?>
                             <button type="submit" class="btn-danger">Eliminar</button>
                         </form>
                     </td>

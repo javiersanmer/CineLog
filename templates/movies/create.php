@@ -1,7 +1,7 @@
 <?php
 $base = defined('RUTA_APP') ? RUTA_APP : '';
-$errores = $errores ?? [];
-$valores = $valores ?? [];
+$errores =$errores ?? [];
+$valores =$valores ?? [];
 $generosSugeridos = ['Acción', 'Animación', 'Ciencia Ficción', 'Comedia', 'Drama', 'Suspense', 'Terror'];
 ?>
 
@@ -10,7 +10,7 @@ $generosSugeridos = ['Acción', 'Animación', 'Ciencia Ficción', 'Comedia', 'Dr
 
     <?php if (!empty($errores)) { ?>
         <div class="error">
-            <?php foreach ($errores as $msgError) { ?>
+            <?php foreach ($errores as$msgError) { ?>
                 <div><?php echo htmlspecialchars($msgError); ?></div>
             <?php } ?>
         </div>
@@ -21,6 +21,8 @@ $generosSugeridos = ['Acción', 'Animación', 'Ciencia Ficción', 'Comedia', 'Dr
           enctype="multipart/form-data"
           class="card-form"
           onsubmit="return validateForm(this, { anio: '/^(18|19|20)\\d{2}$/' });">
+        <?php echo \PlantillaAW\Seguridad\Seguridad::csrfField(); ?>
+
         <label for="titulo">Título *</label>
         <input type="text" name="titulo" id="titulo" value="<?php echo htmlspecialchars($valores['titulo'] ?? ''); ?>" required>
 
@@ -36,8 +38,7 @@ $generosSugeridos = ['Acción', 'Animación', 'Ciencia Ficción', 'Comedia', 'Dr
             <div>
                 <label for="genero">Género *</label>
                 <select name="genero" id="genero" required>
-                    <?php foreach ($generosSugeridos as $g) {
-                        $sel = (($valores['genero'] ?? '') === $g) ? 'selected' : '';
+                    <?php foreach ($generosSugeridos as $g) {$sel = (($valores['genero'] ?? '') ===$g) ? 'selected' : '';
                     ?>
                         <option value="<?php echo htmlspecialchars($g); ?>" <?php echo $sel; ?>>
                             <?php echo htmlspecialchars($g); ?>

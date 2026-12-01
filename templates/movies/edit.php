@@ -25,6 +25,8 @@ if (!empty($pelicula['genero']) && !in_array($pelicula['genero'], $generosSugeri
           enctype="multipart/form-data"
           class="card-form"
           onsubmit="return validateForm(this, { anio: '/^(18|19|20)\\d{2}$/' });">
+        <?php echo \PlantillaAW\Seguridad\Seguridad::csrfField(); ?>
+
         <label for="titulo">Título *</label>
         <input type="text" name="titulo" id="titulo" value="<?php echo htmlspecialchars($pelicula['titulo'] ?? ''); ?>" required>
 

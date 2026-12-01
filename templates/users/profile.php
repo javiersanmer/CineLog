@@ -28,6 +28,8 @@ $avatar = htmlspecialchars(!empty($avatarRaw) ? $avatarRaw : 'genericUser.png');
           method="post"
           enctype="multipart/form-data"
           class="card-form">
+        <?php echo \PlantillaAW\Seguridad\Seguridad::csrfField(); ?>
+
         <label for="name">Nombre *</label>
         <input type="text" name="name" id="name" value="<?php echo htmlspecialchars($usuario['name']); ?>" required>
 
